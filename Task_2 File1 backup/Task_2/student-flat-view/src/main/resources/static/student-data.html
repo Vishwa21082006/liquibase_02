@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Master Student Data List</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f4f9; padding: 40px; text-align: center; }
+        .container { background: white; max-width: 1000px; margin: 0 auto; padding: 30px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h2 { color: #8e44ad; border-bottom: 2px solid #8e44ad; padding-bottom: 10px; display: inline-block; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; border-bottom: 1px solid #ddd; text-align: left; }
+        th { background-color: #8e44ad; color: white; }
+        
+        /* The "Pill" Style for Subjects */
+        .subject-pill {
+            background-color: #e8daef; color: #8e44ad; 
+            padding: 4px 8px; border-radius: 12px; 
+            font-size: 13px; margin-right: 5px; display: inline-block;
+            border: 1px solid #d2b4de; margin-bottom: 5px;
+        }
+        .remove-x {
+            color: #c0392b; font-weight: bold; cursor: pointer; margin-left: 5px;
+        }
+        .remove-x:hover { color: red; }
+    </style>
+</head>
+<body>
+    <a href="index.html" style="text-decoration:none; color:grey;">← Back</a>
+    <div class="container">
+        <h2>Master Student Data List</h2>
+        <table id="masterTable">
+            <thead>
+                <tr>
+                    <th>Roll No</th>
+                    <th>Student Name</th>
+                    <th>Class Name</th>
+                    <th>Enrolled Subjects</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <script>
+        function loadData() {
+            // Call our new custom API
+            fetch('/api/custom/master-list')
+                .then(res => res.json())
+                .then(data => {
+                    let tbody = document.querySelector('#masterTable tbody');
+                    tbody.innerHTML = '';
+                    
+                    if (data.length === 0) tbody.innerHTML = '<tr><td colspan="4">No Data</td></tr>';
+
+                    data.forEach(row => {
+                        let subjectsHtml = '';
+                        
+                        if (row.subjects.length === 0) {
+                            subjectsHtml = '<span style="color:#aaa; font-size:12px;">No Subjects</span>';
+                        } else {
+                            // Loop through subjects and make pills: "Maths [x]"
+                            row.subjects.forEach(sub => {
+                                subjectsHtml += `
+                                    <span class="subject-pill">
+                                        ${sub.name}
+                                        <span class="remove-x" onclick="removeSubject(${row.studentId}, ${sub.id})">✖</span>
+                                    </span>`;
+                            });
+                        }
+
+                        tbody.innerHTML += `
+                            <tr>
+                                <td>${row.rollNo}</td>
+                                <td>${row.studentName}</td>
+                                <td>${row.className}</td>
+                                <td>${subjectsHtml}</td>
+                            </tr>
+                        `;
+                    });
+                });
+        }
+
+        function removeSubject(studentId, subjectId) {
+            if(confirm("Remove this subject?")) {
+                fetch(`/api/enrollment/remove?studentId=${studentId}&subjectId=${subjectId}`, { method: 'POST' })
+                    .then(() => loadData());
+            }
+        }
+
+        loadData();
+    </script>
+</body>
+</html>

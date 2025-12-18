@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <changeSet id="1" author="jole">
+        <createTable tableName="class_info">
+            <column name="class_id" type="INT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="class_name" type="VARCHAR(50)"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="2" author="jole">
+        <createTable tableName="subjects">
+            <column name="subject_id" type="INT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="subject_name" type="VARCHAR(100)"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="3" author="jole">
+        <createTable tableName="student">
+            <column name="student_id" type="INT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="roll_no" type="VARCHAR(20)"/>
+            <column name="name" type="VARCHAR(100)"/>
+            <column name="class_id" type="INT">
+                <constraints foreignKeyName="fk_student_class" references="class_info(class_id)"/>
+            </column>
+            <column name="subject_id" type="INT"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="5_create_enrollment_internal" author="jole">
+        <createTable tableName="enrollment">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="student_id" type="BIGINT"/>
+            <column name="subject_id" type="BIGINT"/>
+        </createTable>
+        <addUniqueConstraint tableName="enrollment" columnNames="student_id, subject_id" constraintName="uq_enrollment_internal"/>
+    </changeSet>
+
+    <changeSet id="4" author="jole">
+        <createView viewName="flat_student_view" replaceIfExists="true">
+            SELECT s.student_id, s.roll_no, s.name AS student_name, c.class_name, sub.subject_name
+            FROM student s
+            JOIN class_info c ON s.class_id = c.class_id
+            LEFT JOIN subjects sub ON s.subject_id = sub.subject_id
+        </createView>
+    </changeSet>
+
+</databaseChangeLog>

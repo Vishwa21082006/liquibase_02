@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>College Portal Dashboard</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; margin: 0; padding: 0; }
+        .header { background-color: #2c3e50; color: white; padding: 20px; text-align: center; font-size: 24px; font-weight: bold; }
+        .container { max-width: 1000px; margin: 40px auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 30px; }
+        .section { background: white; width: 300px; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); text-align: center; transition: transform 0.3s; }
+        .section:hover { transform: translateY(-5px); }
+        h4 { margin-top: 0; color: #34495e; font-size: 18px; border-bottom: 2px solid #ecf0f1; padding-bottom: 15px; }
+        button { width: 100%; padding: 12px; margin-top: 10px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600; transition: background 0.3s; }
+        .btn-green { background-color: #27ae60; color: white; }
+        .btn-green:hover { background-color: #219150; }
+        .btn-blue { background-color: #2980b9; color: white; }
+        .btn-blue:hover { background-color: #2471a3; }
+        
+        /* Modal Styles */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; }
+        .modal-content { background: white; margin: 15% auto; padding: 25px; width: 350px; border-radius: 8px; position: relative; animation: fadeIn 0.3s; }
+        .close { float: right; cursor: pointer; font-size: 24px; color: #aaa; }
+        input, select { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <div class="header">🎓 College Management Portal</div>
+
+    <div class="container">
+        <div class="section" style="border-left: 5px solid #27ae60;">
+            <h4>Class Management</h4>
+            <button class="btn-green" onclick="openModal('classModal')">Add New Class</button>
+            <button class="btn-green" onclick="window.location.href='classes.html'">Show Existing Classes</button>
+        </div>
+
+        <div class="section" style="border-left: 5px solid #8e44ad;">
+            <h4>Subject Management</h4>
+            <button class="btn-blue" style="background: #8e44ad;" onclick="openModal('subjectModal')">Add New Subject</button>
+            <button class="btn-blue" style="background: #8e44ad;" onclick="window.location.href='subjects.html'">Show Existing Subjects</button>
+        </div>
+
+        <div class="section" style="border-left: 5px solid #2980b9;">
+            <h4>Student Management</h4>
+            <button class="btn-blue" onclick="openModal('studentModal')">Add New Student</button>
+            <button class="btn-blue" onclick="window.location.href='students.html'">Show Existing Students</button>
+            <button class="btn-blue" style="background: #34495e; margin-top: 20px;" onclick="window.location.href='student-data.html'">📄 Master Data List</button>
+        </div>
+    </div>
+
+    <div id="classModal" class="modal">
+        <div class="modal-content"><span class="close" onclick="closeModal('classModal')">&times;</span>
+            <h3>Add New Class</h3>
+            <input type="text" id="classNameInput" placeholder="Enter Class Name (e.g. Class 10)">
+            <button class="btn-green" onclick="saveClass()">Save Class</button>
+        </div>
+    </div>
+
+    <div id="subjectModal" class="modal">
+        <div class="modal-content"><span class="close" onclick="closeModal('subjectModal')">&times;</span>
+            <h3>Add New Subject</h3>
+            <input type="text" id="subjectNameInput" placeholder="Enter Subject Name">
+            <button class="btn-blue" style="background: #8e44ad;" onclick="saveSubject()">Save Subject</button>
+        </div>
+    </div>
+
+    <div id="studentModal" class="modal">
+        <div class="modal-content"><span class="close" onclick="closeModal('studentModal')">&times;</span>
+            <h3>Add New Student</h3>
+            <input type="text" id="studentName" placeholder="Student Name">
+            <input type="text" id="rollNo" placeholder="Roll Number">
+            <label>Assign Class:</label>
+            <select id="classSelect"><option>Loading classes...</option></select>
+            <button class="btn-blue" onclick="saveStudent()">Save Student</button>
+        </div>
+    </div>
+
+    <script>
+        // API UTILS
+        const API = {
+            addClass: '/api/class/add',
+            addSubject: '/api/subject/add',
+            addStudent: '/api/student/add',
+            getClasses: '/api/class/all'
+        };
+
+        function openModal(id) {
+            document.getElementById(id).style.display = 'block';
+            if(id === 'studentModal') loadClassesForDropdown();
+        }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        window.onclick = function(event) { if (event.target.classList.contains('modal')) event.target.style.display = "none"; }
+
+        // LOGIC
+        function postData(url, data, modalId) {
+            fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(response => {
+                if (!response.ok) return response.text().then(text => { throw new Error(text) });
+                return response.json();
+            })
+            .then(() => { alert("Success!"); closeModal(modalId); })
+            .catch(err => alert("Error: " + err.message));
+        }
+
+        function saveClass() { postData(API.addClass, { className: document.getElementById('classNameInput').value }, 'classModal'); }
+        function saveSubject() { postData(API.addSubject, { subjectName: document.getElementById('subjectNameInput').value }, 'subjectModal'); }
+        
+        function loadClassesForDropdown() {
+            fetch(API.getClasses).then(r => r.json()).then(data => {
+                let sel = document.getElementById('classSelect');
+                sel.innerHTML = '';
+                data.forEach(c => sel.innerHTML += `<option value="${c.id}">${c.className}</option>`);
+            });
+        }
+
+        function saveStudent() {
+            let data = {
+                studentName: document.getElementById('studentName').value,
+                rollNo: document.getElementById('rollNo').value,
+                classId: document.getElementById('classSelect').value
+            };
+            postData(API.addStudent, data, 'studentModal');
+        }
+    </script>
+</body>
+</html>
